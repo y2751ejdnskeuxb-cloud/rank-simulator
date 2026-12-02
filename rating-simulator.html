@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ランクシミュレーター</title>
+<style>
+  :root{
+    --accent:#e75480; --accent2:#f58518; --ink:#222; --muted:#666;
+    --line:#ddd; --bg:#fff7fa; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(90deg,#ff8fb3,#e75480);color:#fff;padding:16px 20px}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.92}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .card h2{margin:0 0 12px;font-size:17px;border-left:5px solid var(--accent);padding-left:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  label.f{display:block;font-size:13px;color:var(--muted)}
+  label.f input{width:100%;margin-top:4px;padding:8px;font-size:16px;border:1px solid #bbb;border-radius:8px}
+  .total{font-size:15px;margin-top:12px}
+  .total b{font-size:20px;color:var(--accent)}
+  .warn{color:#c0392b;font-size:13px;margin-top:6px;min-height:1em}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  button{border:0;border-radius:9px;padding:10px 18px;font-size:15px;cursor:pointer}
+  button.primary{background:var(--accent);color:#fff;font-weight:bold}
+  button.sub{background:#eee;color:var(--ink)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .preset{background:#fff0f5;border:1px solid #f3b8cd;color:#a33}
+  progress{width:100%;height:20px;accent-color:var(--accent)}
+  .status{font-size:14px;margin-top:8px;color:var(--muted)}
+  .rules{font-size:13.5px;line-height:1.75}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .tabs button{background:#eee;padding:8px 14px;font-size:14px}
+  .tabs button.active{background:var(--accent);color:#fff;font-weight:bold}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .summary .box{background:#fff7fa;border:1px solid #f3cdd9;border-radius:10px;padding:10px}
+  .summary .box .k{font-size:12px;color:var(--muted)}
+  .summary .box .v{font-size:19px;font-weight:bold}
+  .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{border-bottom:1px solid #eee;padding:5px 8px;text-align:right;white-space:nowrap}
+  th{background:#fafafa;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  .chartwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin-bottom:14px;background:#fff}
+  h3{margin:18px 0 8px;font-size:15px}
+  .small{font-size:12.5px;color:var(--muted)}
+  .modebtns{display:flex;gap:8px;margin-bottom:8px}
+  .modebtns .mode{background:#eee;border-radius:8px;padding:7px 12px;font-size:13px}
+  .modebtns .mode.active{background:var(--accent);color:#fff;font-weight:bold}
+  details.databox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0 14px;background:#fff}
+  details.databox summary{cursor:pointer;font-weight:bold;font-size:15px}
+  details.databox .scroll{margin-top:10px}
+  label.f select{width:100%;margin-top:4px;padding:8px;font-size:16px;border:1px solid #bbb;border-radius:8px;background:#fff}
+  label.f input[readonly]{background:#f5f5f5}
+  .partygrid{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;margin-top:12px}
+  @media (max-width:640px){.partygrid{grid-template-columns:1fr}}
+  .party{border:1px solid var(--line);border-radius:10px;padding:12px}
+  .party.pa{border-color:#4C78A8;background:#f4f8fc}
+  .party.pb{border-color:#F58518;background:#fff8f1}
+  .party h4{margin:0 0 6px;font-size:16px}
+  .party .tot{font-size:13px;color:var(--muted);margin-bottom:8px}
+  .party table{font-size:13px}
+  .vs{display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:var(--accent)}
+  .probbar{display:flex;height:24px;border-radius:6px;overflow:hidden;margin-top:12px;font-size:12.5px;color:#fff}
+  .probbar .pa{background:#4C78A8;text-align:center;line-height:24px;white-space:nowrap;overflow:hidden}
+  .probbar .pb{background:#F58518;text-align:center;line-height:24px;flex:1;white-space:nowrap;overflow:hidden}
+  .resultbanner{margin-top:12px;padding:12px;border-radius:10px;background:#fff0f5;border:1px solid #f3b8cd;font-size:16px;font-weight:bold;text-align:center}
+  .dpos{color:#1a7f37;font-weight:bold}
+  .dneg{color:#c0392b;font-weight:bold}
+  .modetabs{display:flex;gap:10px;margin-bottom:16px}
+  .modetabs button{flex:1;padding:12px;font-size:16px;background:#fff;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+  .modetabs button.active{background:var(--accent);color:#fff;font-weight:bold;border-color:var(--accent)}
+  details.settings>summary{font-size:17px;font-weight:bold;cursor:pointer}
+  button.preset.active{background:var(--accent);color:#fff;font-weight:bold;border-color:var(--accent)}
+  details.settings .grid{margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎮 ランクシミュレーター</h1>
+  <p>某OWのランク（レート）の動きをシミュレーションできます</p>
+</header>
+<main>
+
+  <section class="card">
+    <h2>🎮 実行</h2>
+    <p class="small"><span id="runRoundsText">1000</span>ラウンドプレイした時にあなたがどんなランク帯になるか見れます。</p>
+    <p class="small">初期レート：<b id="runStartInfo">―</b></p>
+    <p class="small">合計参加人数：<b id="runTotalPlayers">―</b> 人</p>
+    <p style="font-size:11px;color:#888;margin:-8px 0 10px">（デフォルトでは真ん中くらいの強さの人が一番多く、離れるほど少なくなります）</p>
+    <p class="small">参加プレイヤーの強さの範囲：<b id="joinRangeText">―</b></p>
+    <div class="grid">
+      <label class="f">プレイヤー（あなた）の強さ
+        <input type="number" id="inJoinStrength" value="51" min="0" step="1">
+      </label>
+    </div>
+    <p id="joinPct" style="font-size:11px;color:#888;margin:2px 0 6px"></p>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin:2px 0 6px">
+      <input type="checkbox" id="inStreakMode" checked style="width:18px;height:18px">
+      <span>調子の波モード <span style="font-size:12px;color:#666">（強さ補正が毎ラウンドランダムに±1変動。±15まで）</span></span>
+    </label>
+    <div class="btns">
+      <button class="primary" id="btnJoinRun">▶ ゲーム参加！</button>
+      <button class="sub" id="btnJoinStop" disabled>⏹ 停止</button>
+    </div>
+    <div style="margin-top:14px">
+      <progress id="joinProg" value="0" max="1000"></progress>
+      <div class="status" id="joinStatus">まだ実行していません</div>
+    </div>
+  </section>
+
+  <div style="text-align:center;margin:-4px 0 10px">
+    <button class="sub" id="btnRankTable" style="font-size:13px;padding:6px 14px">🏆 レートとランク名の対応表を見る</button>
+  </div>
+  <section class="card" id="rankTableCard" style="display:none">
+    <h2>🏆 レートとランク名の対応表</h2>
+    <div class="scroll">
+      <table>
+        <tr><th>ランク</th><th>レート範囲</th><th>ディビジョン（100ごと）</th></tr>
+        <tr><td>ブロンズ</td><td>〜999</td><td>5：〜599 ／ 4：600〜699 ／ 3：700〜799 ／ 2：800〜899 ／ 1：900〜999</td></tr>
+        <tr><td>シルバー</td><td>1000〜1499</td><td>5：1000〜1099 ／ 4：1100〜1199 ／ 3：1200〜1299 ／ 2：1300〜1399 ／ 1：1400〜1499</td></tr>
+        <tr><td>ゴールド</td><td>1500〜1999</td><td>5：1500〜1599 ／ 4：1600〜1699 ／ 3：1700〜1799 ／ 2：1800〜1899 ／ 1：1900〜1999</td></tr>
+        <tr><td>プラチナ</td><td>2000〜2499</td><td>5：2000〜2099 ／ 4：2100〜2199 ／ 3：2200〜2299 ／ 2：2300〜2399 ／ 1：2400〜2499</td></tr>
+        <tr><td>エメラルド</td><td>2500〜2999</td><td>5：2500〜2599 ／ 4：2600〜2699 ／ 3：2700〜2799 ／ 2：2800〜2899 ／ 1：2900〜2999</td></tr>
+        <tr><td>ダイヤモンド</td><td>3000〜3499</td><td>5：3000〜3099 ／ 4：3100〜3199 ／ 3：3200〜3299 ／ 2：3300〜3399 ／ 1：3400〜3499</td></tr>
+        <tr><td>マスター</td><td>3500〜3999</td><td>5：3500〜3599 ／ 4：3600〜3699 ／ 3：3700〜3799 ／ 2：3800〜3899 ／ 1：3900〜3999</td></tr>
+        <tr><td>グランドマスター</td><td>4000〜4499</td><td>5：4000〜4099 ／ 4：4100〜4199 ／ 3：4200〜4299 ／ 2：4300〜4399 ／ 1：4400〜4499</td></tr>
+        <tr><td>チャンピオン</td><td>4500〜</td><td>5：4500〜4599 ／ 4：4600〜4699 ／ 3：4700〜4799 ／ 2：4800〜4899 ／ 1：4900〜</td></tr>
+      </table>
+    </div>
+    <p class="small">オーバーウォッチのランクを参考にした目安です。ディビジョンは5がそのランクの下の方、1が上の方です。</p>
+  </section>
+
+  <section class="card">
+    <details class="settings">
+    <summary>👥 シミュレート人数の設定</summary>
+    <div class="btns" style="margin-top:0">
+      <button class="preset active" id="btnPresetNormal">ノーマルモード</button>
+      <button class="preset" id="btnPresetLight">軽量モード</button>
+      <button class="preset" id="btnPresetLarge">大規模モード<span style="font-size:11px">（重いです）</span></button>
+      <button class="preset" id="btnPresetXLarge">超大規模モード<span style="font-size:11px">（とても重いです）</span></button>
+      <span class="small" style="align-self:center">合計参加人数：<b id="modeTotalPlayers">―</b> 人</span>
+    </div>
+    <details class="settings" style="margin-top:14px">
+    <summary>⚙️ 詳細な設定</summary>
+    <div class="grid">
+      <label class="f">強さの最小値
+        <input type="number" id="inSmin" value="1" min="0" step="1">
+      </label>
+      <label class="f">強さの最大値
+        <input type="number" id="inSmax" value="100" min="1" step="1">
+      </label>
+      <label class="f">中心の強さの人数（ピーク）
+        <input type="number" id="inPeak" value="1000" min="0" step="10">
+      </label>
+      <label class="f">中心から1段階離れるごとの減少数
+        <input type="number" id="inDec" value="20" min="0" step="1">
+      </label>
+      <label class="f">人数の下限（これ未満にはならない）
+        <input type="number" id="inMin" value="20" min="0" step="1">
+      </label>
+      <label class="f">ラウンド数
+        <input type="number" id="inRounds" value="1000" min="1" step="1">
+      </label>
+      <label class="f">ゲーム開始時のレート
+        <input type="number" id="inStart" value="2500" min="0" step="100">
+      </label>
+    </div>
+    <div class="total">合計参加人数：<b id="totalPlayers">-</b> 人
+      <span class="small">（人数は中心の強さが一番多く、両端に向かって山型に減っていきます）</span>
+    </div>
+    <div class="warn" id="warn"></div>
+    </details>
+    </details>
+  </section>
+
+  <div style="margin:0 0 14px">
+    <button class="sub" id="btnRules" style="font-size:12px;padding:4px 12px">📜 シミュレーションルール</button>
+  </div>
+  <section class="card" id="rulesCard" style="display:none">
+    <div class="rules">
+      <ul>
+        <li><b>5人パーティ戦</b>。全員スタートは <b>設定した開始時のレート（初期値2500）</b>、レートは <b>0未満にならない</b>（下限0）。</li>
+        <li><b>勝率</b>：50% ＋ 合計強さの差を10点刻みで積み上げた分。1点あたりの増え方は、最初の10点が +0.25%、次の10点が +0.5%、次が +0.75%、次が +1%、以降は +1.5%、+2%、+2.5%…と増えていき、差55で100%になります（例：差25なら 50＋2.5＋5＋3.75 ＝ 61.25%）。</li>
+        <li><b>基本のレート変動</b>：勝ち ＋30 ／ 負け −30。</li>
+        <li><b>段階調整</b>：パーティ同士の「合計レート」の差が50ごとに k＝1 ずつ増え、合計レートが多い側は「勝ち +(30−k) ／ 負け −(30+k)」、少ない側はその逆（勝ち +(30+k) ／ 負け −(30−k)）。</li>
+        <li><b>乖離調整</b>：自分のレートがスタート時のレートから150離れるごとに r＝1 ずつ増え、その人の勝ち・負けの変動がどちらも r ずつ小さくなる（変動が0未満にはならない）。</li>
+        <li><b>調子の波補正（調子の波モード）</b>：「調子の波モード」にチェックが入っているとき、全員の勝率計算に使う強さへの補正が、ラウンドごとにランダムに +1 か −1 変動します。補正は +15〜−15 の範囲で頭打ちになります。</li>
+        <li><b>連勝・連敗のレート補正</b>：3連勝以上で勝ったとき、その試合で得るレートに補正が加わります。補正は最大 +15 で、自分のレートがスタート時のレートより150高いごとに1ずつ弱くなります（スタート以下では +15 のまま、スタートより2250以上高いと0）。逆に3連敗以上で負けたときは最大 −15 の補正が加わり、レートがスタートより150低いごとに1ずつ弱くなります（スタート以上では −15 のまま、スタートより2250以上低いと0）。</li>
+        <li><b>最低変動の保証</b>：どんな補正がかかっても、試合をしたときのレートは最低10点は上下します（勝ちは最低 +10、負けは最低 −10。ただしレートが0未満にはなりません）。</li>
+        <li><b>パーティ編成</b>：ランダムな順番でリーダーを決め、自分のレート〜+500の範囲にいる未編成の人からランダムに4人を選ぶ（その範囲で足りなければ −500〜自分の範囲から）。組めなかった人はそのラウンドはお休み。</li>
+        <li><b>マッチング</b>：パーティをランダムな順番に見ていき、合計レートが ±500以内の未対戦パーティからランダムに1組と対戦。相手が見つからなかったパーティはそのラウンドはお休み。</li>
+        <li>結果は <b>100 / 250 / 500 / 最終ラウンド</b> の時点で記録されます（ラウンド数がそれ未満の場合は最終のみ）。</li>
+      </ul>
+      <h3 style="margin:12px 0 6px">🏆 ランク名（レート帯の目安）</h3>
+      <ul>
+        <li>〜999：ブロンズ ／ 1000〜1499：シルバー ／ 1500〜1999：ゴールド ／ 2000〜2499：プラチナ</li>
+        <li>2500〜2999：エメラルド ／ 3000〜3499：ダイヤモンド ／ 3500〜3999：マスター</li>
+        <li>4000〜4499：グランドマスター ／ 4500〜：チャンピオン</li>
+        <li>各ランクの中は100ごとにディビジョン5→1に分かれます（例：2700〜2799はエメラルド3）。ブロンズは499以下がディビジョン5です。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card" id="joinResultCard" style="display:none">
+    <h2>📈 あなたのレート推移</h2>
+    <p class="small" id="joinStartInfo"></p>
+    <div class="summary" id="joinSummary"></div>
+    <div class="chartwrap"><canvas id="joinChart"></canvas></div>
+    <p class="small">ピンク：あなた ／ グレー破線：同じ強さの他のプレイヤーの平均レート ／ 点線：スタート時のレート ／ <span style="color:#e67e22;font-weight:bold">▲</span> 最高レート到達点 ／ <span style="color:#2980b9;font-weight:bold">▼</span> 最低レート到達点 ／ 折れ線は10ラウンドごとに間引いて表示しています</p>
+    <div class="btns" style="margin:0 0 6px">
+      <button class="sub" id="btnJoinCsv">推移をCSVで保存</button>
+    </div>
+    <div style="margin-top:16px">
+      <h3 style="margin:0 0 8px">⚔️ ラウンドごとの対戦結果</h3>
+      <div class="btns" style="margin-top:0;align-items:center">
+        <label class="f">ラウンド
+          <input type="number" id="inMatchRound" min="1" step="1" style="width:90px">
+        </label>
+        <button class="sub" id="btnShowMatch">表示</button>
+        <button class="sub" id="btnShowMaxMatch">▲ 最高レート到達時</button>
+        <button class="sub" id="btnShowMinMatch">▼ 最低レート到達時</button>
+      </div>
+      <div id="roundMatchDetail" style="margin-top:10px"></div>
+    </div>
+
+  </section>
+
+  <section class="card" id="detailBtnCard" style="display:none">
+    <button class="primary" id="btnDetail" style="width:100%">📊 データの詳細を表示</button>
+  </section>
+
+  <div id="detailWrap" style="display:none">
+  <section class="card" id="resultCard" style="display:none">
+    <h2>📊 結果</h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="summary" id="summary"></div>
+    <div class="btns" style="margin:0 0 6px">
+      <button class="sub" id="btnCsv1">表1をCSVで保存</button>
+      <button class="sub" id="btnCsv2">表2をCSVで保存</button>
+    </div>
+    <h3>レート100刻みの人数</h3>
+    <div class="chartwrap"><canvas id="chart2a"></canvas></div>
+    <h3>レート100刻みの強さ</h3>
+    <div class="modebtns">
+      <button class="mode active" id="c2Simple">簡易版（平均のみ）</button>
+      <button class="mode" id="c2Full">詳細版（最低・最高も表示）</button>
+    </div>
+    <div class="chartwrap"><canvas id="chart2b"></canvas></div>
+    <details class="databox">
+      <summary>表2：レート100刻みの人数と強さ（タップで開く）</summary>
+      <div class="scroll"><table id="table2"></table></div>
+    </details>
+    <h3>強さごとのレート ／ 赤字は平均勝率</h3>
+    <div class="modebtns">
+      <button class="mode active" id="c1Simple">簡易版（平均のみ）</button>
+      <button class="mode" id="c1Full">詳細版（最低・最高も表示）</button>
+    </div>
+    <div class="chartwrap"><canvas id="chart1"></canvas></div>
+    <details class="databox">
+      <summary>表1：強さごとのレート（タップで開く）</summary>
+      <div class="scroll"><table id="table1"></table></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details class="databox">
+      <summary>📝 ラウンドごとの記録（タップで開く）</summary>
+      <div class="scroll"><table id="joinTable"></table></div>
+    </details>
+  </section>
+  </div><!-- /detailWrap -->
+
+  <section class="card" id="bonusCard" style="display:none">
+    <h2>🎁 おまけ：パーティ対戦シミュレーション</h2>
+    <p class="small">表示中のラウンド時点のプレイヤーから、パーティごとに選んだレート帯の中で5人ずつをランダムに抜き出して、固定ルールで対戦させます。ここでの対戦はおまけの中だけのもので、本体の結果には影響しません。</p>
+    <div class="grid">
+      <label class="f">対象ラウンド
+        <input type="text" id="bonusRound" readonly>
+      </label>
+      <label class="f">パーティAのレート帯（100刻み）
+        <select id="bonusBandA"></select>
+      </label>
+      <label class="f">パーティBのレート帯（100刻み）
+        <select id="bonusBandB"></select>
+      </label>
+    </div>
+    <div class="btns">
+      <button class="primary" id="btnExtract">🎲 パーティを抜き出す</button>
+      <button class="sub" id="btnBattle" disabled>⚔️ 対戦開始</button>
+      <button class="sub" id="btnRematch" disabled>🔁 同じパーティでもう一度対戦</button>
+    </div>
+    <div id="bonusArea" style="margin-top:14px"></div>
+  </section>
+
+
+  <p class="small">※ 人数が多い設定（例：数十万人 × 1000ラウンド）はPCの性能によっては数分〜十数分かかります。まずは軽い設定で試して、様子を見ながら増やすのがおすすめです。このファイルはネット接続なしで動きます。</p>
+</main>
+
+<script>
+// === SIM CORE START ===
+// Python版シミュレーションの忠実移植。DOMには触らない純粋計算部。
+"use strict";
+var DEFAULT_START_POINTS = 2500;
+
+function buildPopulation(smin, smax, peak, dec, minCount) {
+  var M = smax - smin + 1;
+  var counts = [];
+  var total = 0;
+  for (var t = 0; t < M; t++) {
+    var d;
+    if (M % 2 === 0) {
+      var c1 = M / 2 - 1, c2 = M / 2;
+      d = Math.min(Math.abs(t - c1), Math.abs(t - c2));
+    } else {
+      d = Math.abs(t - (M - 1) / 2);
+    }
+    var c = peak - dec * d;
+    if (c < minCount) c = minCount;
+    if (c < 0) c = 0;
+    counts.push(c);
+    total += c;
+  }
+  return { counts: counts, total: total };
+}
+
+// diffOppMinusOwn = 相手パーティ合計レート - 自パーティ合計レート
+// 戻り値: [勝ったときの変動, 負けたときの変動]
+function deltaWinLose(diffOppMinusOwn) {
+  var adv = -diffOppMinusOwn;
+  var k = Math.floor(Math.abs(adv) / 50);
+  if (adv > 0) return [30 - k, -(30 + k)];
+  if (adv < 0) return [30 + k, -(30 - k)];
+  return [30, -30];
+}
+
+// 勝率：合計強さの差を10点刻みの段階式で積み上げる
+// 1点あたり 最初の10点は0.25%、次は0.5%、0.75%、1%、以降は1.5%、2%、2.5%…（差55で100%）
+function winProb(diff) {
+  var d = Math.abs(diff);
+  var k = Math.floor(d / 10), rem = d - 10 * k;
+  var full, rate;
+  if (k <= 4) full = 1.25 * k * (k + 1);
+  else { var t = k - 4; full = 25 + 10 * (t + 0.25 * t * (t + 1)); }
+  rate = k < 4 ? 0.25 * (k + 1) : 1 + 0.5 * (k - 3);
+  var p = 50 + full + rem * rate;
+  if (p > 100) p = 100;
+  return (diff >= 0 ? p : 100 - p) / 100;
+}
+
+function lowerBound(arr, v) {
+  var lo = 0, hi = arr.length;
+  while (lo < hi) { var mid = (lo + hi) >> 1; if (arr[mid] < v) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+function upperBound(arr, v) {
+  var lo = 0, hi = arr.length;
+  while (lo < hi) { var mid = (lo + hi) >> 1; if (arr[mid] <= v) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+function shuffled(arr) {
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = (Math.random() * (i + 1)) | 0;
+    var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return arr;
+}
+
+function createSim(cfg) {
+  var pop = buildPopulation(cfg.smin, cfg.smax, cfg.peak, cfg.dec, cfg.minCount);
+  var counts = pop.counts;
+  var n = pop.total;
+  var rounds = cfg.rounds;
+  var startPts = (typeof cfg.startPoints === "number" && isFinite(cfg.startPoints) && cfg.startPoints >= 0)
+    ? Math.floor(cfg.startPoints) : DEFAULT_START_POINTS;
+  var strengths = new Int32Array(n);
+  (function () {
+    var idx = 0;
+    for (var t = 0; t < counts.length; t++) {
+      var s = cfg.smin + t;
+      for (var i = 0; i < counts[t]; i++) strengths[idx++] = s;
+    }
+  })();
+  // 参加モード用：指定の強さの追跡プレイヤーを1人追加する
+  var hasTrack = typeof cfg.trackStrength === "number" && isFinite(cfg.trackStrength) && cfg.trackStrength >= 0;
+  var trackStrength = hasTrack ? Math.floor(cfg.trackStrength) : null;
+  var streakOn = !!cfg.streakMode;
+  var N = hasTrack ? n + 1 : n;
+  var trackIdx = hasTrack ? n : -1;
+  if (hasTrack) {
+    var grown = new Int32Array(N);
+    grown.set(strengths);
+    grown[n] = trackStrength;
+    strengths = grown;
+  }
+  var cohortIdx = [];
+  if (hasTrack) for (var ci0 = 0; ci0 < n; ci0++) if (strengths[ci0] === trackStrength) cohortIdx.push(ci0);
+  var trajectory = hasTrack ? [] : null;
+  var trackMatches = hasTrack ? {} : null;
+  var points = new Int32Array(N).fill(startPts);
+  var wins = new Int32Array(N);
+  var losses = new Int32Array(N);
+  var played = new Int32Array(N);
+  var form = new Int32Array(N);
+  var streak2 = new Int32Array(N);
+  // 調子の波モード：ラウンドごとに全員の補正がランダムに ±1 変動する（±15で頭打ち）
+  function streakCorr(m) {
+    return streakOn ? form[m] : 0;
+  }
+  var totalMatches = 0;
+  var round = 0;
+  var cpSet = {};
+  [100, 250, 500, rounds].forEach(function (r) { if (r <= rounds) cpSet[r] = true; });
+  var snapshots = {};
+  var playerSnaps = {};
+
+  function computeStats(r) {
+    var agg = {};
+    var t, s;
+    for (t = 0; t < counts.length; t++) {
+      if (counts[t] > 0) agg[cfg.smin + t] = { cnt: counts[t], sum: 0, min: Infinity, max: -Infinity, winSum: 0, playSum: 0 };
+    }
+    var buckets = {};
+    var sumAll = 0, minAll = Infinity, maxAll = -Infinity, zeroCnt = 0;
+    for (var i = 0; i < n; i++) {
+      var p = points[i]; s = strengths[i];
+      var a = agg[s];
+      a.sum += p; if (p < a.min) a.min = p; if (p > a.max) a.max = p;
+      a.winSum += played[i] ? (wins[i] / played[i] * 100) : 0;
+      a.playSum += played[i];
+      sumAll += p; if (p < minAll) minAll = p; if (p > maxAll) maxAll = p; if (p === 0) zeroCnt++;
+      var b = Math.floor(p / 100) * 100;
+      var bk = buckets[b];
+      if (!bk) { bk = buckets[b] = { cnt: 0, smin: Infinity, ssum: 0, smax: -Infinity }; }
+      bk.cnt++; if (s < bk.smin) bk.smin = s; if (s > bk.smax) bk.smax = s; bk.ssum += s;
+    }
+    var t1 = Object.keys(agg).map(function (k) {
+      var a2 = agg[k];
+      return { strength: +k, count: a2.cnt, avg: a2.sum / a2.cnt, min: a2.min, max: a2.max, winRate: a2.winSum / a2.cnt, played: a2.playSum / a2.cnt };
+    }).sort(function (x, y) { return x.strength - y.strength; });
+    var t2 = Object.keys(buckets).map(function (k) {
+      var bk2 = buckets[k]; var b2 = +k;
+      return { bucket: b2, label: b2 + "-" + (b2 + 99), count: bk2.cnt, smin: bk2.smin, savg: bk2.ssum / bk2.cnt, smax: bk2.smax };
+    }).sort(function (x, y) { return x.bucket - y.bucket; });
+    var avgs = t1.map(function (r2) { return r2.avg; });
+    return {
+      round: r, table1: t1, table2: t2,
+      summary: {
+        overallAvg: sumAll / n, min: minAll, max: maxAll, zeroCount: zeroCnt,
+        spread: Math.max.apply(null, avgs) - Math.min.apply(null, avgs),
+        weakest: t1[0], strongest: t1[t1.length - 1],
+        matchesPerRound: totalMatches / r, totalPlayers: n
+      }
+    };
+  }
+
+  function settle(winners, losers, w, l) {
+    var i, m, rm, nv, ch, sb;
+    for (i = 0; i < winners.length; i++) {
+      m = winners[i];
+      wins[m]++; played[m]++;
+      streak2[m] = streak2[m] > 0 ? streak2[m] + 1 : 1;
+      rm = (Math.abs(points[m] - startPts) / 150) | 0;
+      sb = 0;
+      if (streak2[m] >= 3) {
+        sb = 15 - ((Math.max(0, points[m] - startPts) / 150) | 0);
+        if (sb < 0) sb = 0;
+      }
+      ch = Math.max(0, w - rm) + sb;
+      if (ch < 10) ch = 10;
+      points[m] += ch;
+    }
+    for (i = 0; i < losers.length; i++) {
+      m = losers[i];
+      losses[m]++; played[m]++;
+      streak2[m] = streak2[m] < 0 ? streak2[m] - 1 : -1;
+      rm = (Math.abs(points[m] - startPts) / 150) | 0;
+      sb = 0;
+      if (streak2[m] <= -3) {
+        sb = 15 - ((Math.max(0, startPts - points[m]) / 150) | 0);
+        if (sb < 0) sb = 0;
+      }
+      ch = Math.min(0, l + rm) - sb;
+      if (ch > -10) ch = -10;
+      nv = points[m] + ch;
+      points[m] = nv < 0 ? 0 : nv;
+    }
+  }
+
+  function stepRound() {
+    round++;
+    var snapshot = points.slice();
+    if (streakOn) {
+      for (var fi = 0; fi < N; fi++) {
+        var nf = form[fi] + (Math.random() < 0.5 ? 1 : -1);
+        form[fi] = nf > 15 ? 15 : (nf < -15 ? -15 : nf);
+      }
+    }
+    var corrSnap = new Int32Array(N);
+    for (var ci = 0; ci < N; ci++) corrSnap[ci] = streakCorr(ci);
+    // レートでソート（packed key: points * n + index）
+    var keys = new Float64Array(N);
+    var i, k;
+    for (i = 0; i < N; i++) keys[i] = snapshot[i] * N + i;
+    keys.sort();
+    var sortedIdx = new Int32Array(N);
+    var sortedPts = new Int32Array(N);
+    var pos = new Int32Array(N);
+    for (k = 0; k < N; k++) {
+      var key = keys[k];
+      var id = key % N;
+      sortedIdx[k] = id;
+      sortedPts[k] = (key - id) / N;
+      pos[id] = k;
+    }
+    var unusedPos = new Uint8Array(N).fill(1);
+    var usedPlayer = new Uint8Array(N);
+
+    // ---- パーティ編成 ----
+    var pPsum = [], pSsum = [], pMembers = [];
+    var anchors = new Int32Array(N);
+    for (i = 0; i < N; i++) anchors[i] = i;
+    shuffled(anchors);
+    for (var ai = 0; ai < N; ai++) {
+      var a = anchors[ai];
+      if (usedPlayer[a]) continue;
+      var pa = snapshot[a];
+      var members = null;
+      var windows = [[pa, pa + 500], [pa - 500, pa]];
+      for (var wi = 0; wi < 2 && !members; wi++) {
+        var lo = lowerBound(sortedPts, windows[wi][0]);
+        var hi = upperBound(sortedPts, windows[wi][1]) - 1;
+        if (hi - lo < 4) continue;
+        var chosen = [];
+        var b, t2i, c;
+        for (b = 0; b < 8 && chosen.length < 4; b++) {
+          for (t2i = 0; t2i < 32 && chosen.length < 4; t2i++) {
+            c = lo + ((Math.random() * (hi - lo + 1)) | 0);
+            if (unusedPos[c] && c !== pos[a] && chosen.indexOf(c) < 0) chosen.push(c);
+          }
+        }
+        if (chosen.length < 4) {
+          var cnt = -1;
+          for (var p = lo; p <= hi; p++) cnt += unusedPos[p];
+          if (cnt >= 4) {
+            var pool = [];
+            for (var p2 = lo; p2 <= hi; p2++) {
+              if (unusedPos[p2] && p2 !== pos[a] && chosen.indexOf(p2) < 0) pool.push(p2);
+            }
+            var need = 4 - chosen.length;
+            if (pool.length >= need) {
+              for (var t3 = 0; t3 < need; t3++) {
+                var j = t3 + ((Math.random() * (pool.length - t3)) | 0);
+                var tmp = pool[t3]; pool[t3] = pool[j]; pool[j] = tmp;
+                chosen.push(pool[t3]);
+              }
+            }
+          }
+        }
+        if (chosen.length >= 4) {
+          members = [a];
+          for (var t4 = 0; t4 < 4; t4++) members.push(sortedIdx[chosen[t4]]);
+        }
+      }
+      if (members) {
+        var ps = 0, ss = 0;
+        for (var mi = 0; mi < members.length; mi++) {
+          var m = members[mi];
+          usedPlayer[m] = 1;
+          unusedPos[pos[m]] = 0;
+          ps += snapshot[m];
+          ss += strengths[m] + corrSnap[m];
+        }
+        pPsum.push(ps); pSsum.push(ss); pMembers.push(members);
+      } else {
+        usedPlayer[a] = 1;
+        unusedPos[pos[a]] = 0;
+      }
+    }
+
+    // ---- パーティを合計レートでソート ----
+    var P = pPsum.length;
+    var pkeys = new Float64Array(P);
+    for (i = 0; i < P; i++) pkeys[i] = pPsum[i] * P + i;
+    pkeys.sort();
+    var psum = new Int32Array(P), ssum = new Int32Array(P), membersArr = new Array(P);
+    for (k = 0; k < P; k++) {
+      var pkey = pkeys[k];
+      var pid = P ? (pkey % P) : 0;
+      psum[k] = pPsum[pid];
+      ssum[k] = pSsum[pid];
+      membersArr[k] = pMembers[pid];
+    }
+
+    // ---- マッチング ----
+    var usedParty = new Uint8Array(P);
+    var perm = new Int32Array(P);
+    for (i = 0; i < P; i++) perm[i] = i;
+    shuffled(perm);
+    for (var pi = 0; pi < P; pi++) {
+      var ii = perm[pi];
+      if (usedParty[ii]) continue;
+      var mlo = lowerBound(psum, psum[ii] - 500);
+      var mhi = upperBound(psum, psum[ii] + 500) - 1;
+      var jj = -1;
+      for (var b2 = 0; b2 < 8 && jj < 0; b2++) {
+        for (var t5 = 0; t5 < 16; t5++) {
+          var cc = mlo + ((Math.random() * (mhi - mlo + 1)) | 0);
+          if (!usedParty[cc] && cc !== ii) { jj = cc; break; }
+        }
+      }
+      if (jj < 0) {
+        var usedCnt = 0;
+        for (var p3 = mlo; p3 <= mhi; p3++) usedCnt += usedParty[p3];
+        var avail = (mhi - mlo + 1) - usedCnt - 1;
+        if (avail > 0) {
+          var cands = [];
+          for (var p4 = mlo; p4 <= mhi; p4++) if (!usedParty[p4] && p4 !== ii) cands.push(p4);
+          if (cands.length) jj = cands[(Math.random() * cands.length) | 0];
+        }
+      }
+      if (jj >= 0) {
+        usedParty[ii] = 1; usedParty[jj] = 1;
+        totalMatches++;
+        var dA = deltaWinLose(psum[jj] - psum[ii]);
+        var dB = deltaWinLose(psum[ii] - psum[jj]);
+        var prob = winProb(ssum[ii] - ssum[jj]);
+        var aWin = Math.random() < prob;
+        if (aWin) settle(membersArr[ii], membersArr[jj], dA[0], dB[1]);
+        else settle(membersArr[jj], membersArr[ii], dB[0], dA[1]);
+        if (hasTrack) {
+          var inA = membersArr[ii].indexOf(trackIdx) >= 0;
+          var inB = !inA && membersArr[jj].indexOf(trackIdx) >= 0;
+          if (inA || inB) {
+            var mineP = inA ? ii : jj, oppoP = inA ? jj : ii;
+            var snapMembers = function (arr) {
+              return arr.map(function (mm) { return { s: strengths[mm], p: snapshot[mm], you: mm === trackIdx, c: corrSnap[mm] }; });
+            };
+            trackMatches[round] = {
+              win: inA ? aWin : !aWin,
+              prob: (inA ? prob : 1 - prob) * 100,
+              myParty: snapMembers(membersArr[mineP]),
+              oppParty: snapMembers(membersArr[oppoP]),
+              mySsum: ssum[mineP], oppSsum: ssum[oppoP],
+              myPsum: psum[mineP], oppPsum: psum[oppoP],
+              rateBefore: snapshot[trackIdx],
+              rateAfter: points[trackIdx]
+            };
+          }
+        }
+      } else {
+        usedParty[ii] = 1;
+      }
+    }
+
+    if (hasTrack) {
+      var cSum = 0;
+      for (var cix = 0; cix < cohortIdx.length; cix++) cSum += points[cohortIdx[cix]];
+      trajectory.push({ round: round, points: points[trackIdx], wins: wins[trackIdx], played: played[trackIdx], cohortAvg: cohortIdx.length ? cSum / cohortIdx.length : null });
+    }
+    if (cpSet[round]) { snapshots[round] = computeStats(round); playerSnaps[round] = points.slice(); }
+    return round;
+  }
+
+  return {
+    stepRound: stepRound,
+    getRound: function () { return round; },
+    getRounds: function () { return rounds; },
+    isDone: function () { return round >= rounds; },
+    snapshots: snapshots,
+    checkpointRounds: Object.keys(cpSet).map(Number).sort(function (x, y) { return x - y; }),
+    totalPlayers: n,
+    counts: counts,
+    getPointsAt: function (r) { return playerSnaps[r] || null; },
+    getStrengths: function () { return strengths; },
+    getStartPoints: function () { return startPts; },
+    getTrajectory: function () { return trajectory; },
+    getTrackMatches: function () { return trackMatches; },
+    getTrackStrength: function () { return trackStrength; }
+  };
+}
+// === SIM CORE END ===
+</script>
+
+<script>
+// === UI ===
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    smin: $("inSmin"), smax: $("inSmax"), peak: $("inPeak"), dec: $("inDec"),
+    min: $("inMin"), rounds: $("inRounds"), start: $("inStart"), total: $("totalPlayers"), warn: $("warn"),
+    resultCard: $("resultCard"), tabs: $("tabs"), summary: $("summary"),
+    btnDetail: $("btnDetail"), detailBtnCard: $("detailBtnCard"), detailWrap: $("detailWrap"),
+    table1: $("table1"), table2: $("table2"),
+    chart1: $("chart1"), chart2a: $("chart2a"), chart2b: $("chart2b"),
+    bonusCard: $("bonusCard"), bonusRound: $("bonusRound"), bandA: $("bonusBandA"), bandB: $("bonusBandB"),
+    bonusArea: $("bonusArea"), btnExtract: $("btnExtract"), btnBattle: $("btnBattle"), btnRematch: $("btnRematch"),
+    joinStrength: $("inJoinStrength"), streakMode: $("inStreakMode"), btnJoinRun: $("btnJoinRun"), btnJoinStop: $("btnJoinStop"),
+    joinProg: $("joinProg"), joinStatus: $("joinStatus"), joinResultCard: $("joinResultCard"),
+    joinSummary: $("joinSummary"), joinChart: $("joinChart"), joinTable: $("joinTable"), btnJoinCsv: $("btnJoinCsv"),
+    joinStartInfo: $("joinStartInfo"),
+    inMatchRound: $("inMatchRound"), btnShowMatch: $("btnShowMatch"),
+    btnShowMaxMatch: $("btnShowMaxMatch"), btnShowMinMatch: $("btnShowMinMatch"), roundMatchDetail: $("roundMatchDetail"),
+    joinRangeText: $("joinRangeText"), runTotal: $("runTotalPlayers"), modeTotal: $("modeTotalPlayers"),
+    runRoundsText: $("runRoundsText"), joinPct: $("joinPct"),
+    runStartInfo: $("runStartInfo"), btnRankTable: $("btnRankTable"), rankTableCard: $("rankTableCard"),
+    btnRules: $("btnRules"), rulesCard: $("rulesCard")
+  };
+  var sim = null, currentSnap = null;
+  var chart1Mode = "simple", chart2bMode = "simple";
+  function setupModeButtons(simpleId, fullId, onChange) {
+    var bs = $(simpleId), bf = $(fullId);
+    bs.addEventListener("click", function () { bs.classList.add("active"); bf.classList.remove("active"); onChange("simple"); });
+    bf.addEventListener("click", function () { bf.classList.add("active"); bs.classList.remove("active"); onChange("full"); });
+  }
+  setupModeButtons("c1Simple", "c1Full", function (m) { chart1Mode = m; if (currentSnap) drawChart1(els.chart1, currentSnap); });
+  setupModeButtons("c2Simple", "c2Full", function (m) { chart2bMode = m; if (currentSnap) drawChart2b(els.chart2b, currentSnap); });
+
+  function readCfg() {
+    return {
+      smin: parseInt(els.smin.value, 10) || 0,
+      smax: parseInt(els.smax.value, 10) || 0,
+      peak: parseInt(els.peak.value, 10) || 0,
+      dec: parseInt(els.dec.value, 10) || 0,
+      minCount: parseInt(els.min.value, 10) || 0,
+      rounds: parseInt(els.rounds.value, 10) || 0,
+      startPoints: (function () { var v = parseInt(els.start.value, 10); return isNaN(v) ? 2500 : v; })()
+    };
+  }
+
+  function refreshTotal() {
+    var cfg = readCfg();
+    var err = "";
+    var warnMsg = "";
+    var pop = { total: 0 };
+    if (cfg.smax <= cfg.smin) err = "強さの最大値は最小値より大きくしてください。";
+    else if (cfg.rounds < 1) err = "ラウンド数は1以上にしてください。";
+    else if (cfg.startPoints < 0) err = "開始時のレートは0以上にしてください。";
+    else {
+      pop = buildPopulation(cfg.smin, cfg.smax, cfg.peak, cfg.dec, cfg.minCount);
+      if (pop.total < 10) err = "参加人数が少なすぎます（パーティが組めません）。";
+      else if (pop.total * cfg.rounds > 50000000) warnMsg = "⚠️ 人数が大きいため、時間がかかる場合があります。";
+    }
+    els.total.textContent = pop.total ? pop.total.toLocaleString() : "-";
+    els.runTotal.textContent = els.total.textContent;
+    els.modeTotal.textContent = els.total.textContent;
+    els.joinRangeText.textContent = (isFinite(cfg.smin) && isFinite(cfg.smax)) ? (cfg.smin + " ～ " + cfg.smax) : "―";
+    els.runStartInfo.textContent = isFinite(cfg.startPoints) ? (cfg.startPoints.toLocaleString() + "（" + rankName(cfg.startPoints) + "）") : "―";
+    els.runRoundsText.textContent = isFinite(cfg.rounds) ? cfg.rounds.toLocaleString() : "―";
+    var js = parseInt(els.joinStrength.value, 10);
+    if (pop.counts && isFinite(js)) {
+      var above = 0;
+      for (var t = 0; t < pop.counts.length; t++) {
+        if (cfg.smin + t >= js) above += pop.counts[t];
+      }
+      var pct = pop.total ? above / pop.total * 100 : 0;
+      els.joinPct.textContent = pct < 0.1 ? "（上位0.1%未満の強さ）" : "（上位" + pct.toFixed(1) + "%の強さ）";
+    } else {
+      els.joinPct.textContent = "";
+    }
+    els.warn.textContent = err || warnMsg;
+    if (typeof presetBtns !== "undefined") presetBtns.forEach(function (pb) {
+      pb.el.classList.toggle("active", cfg.peak === pb.peak && cfg.dec === pb.dec && cfg.minCount === pb.dec);
+    });
+    return { cfg: cfg, ok: !err, total: pop.total };
+  }
+
+  [els.smin, els.smax, els.peak, els.dec, els.min, els.rounds, els.start].forEach(function (e) {
+    e.addEventListener("input", refreshTotal);
+  });
+  els.joinStrength.addEventListener("input", refreshTotal);
+
+  var presetBtns = [
+    { el: $("btnPresetNormal"), peak: 1000, dec: 20 },
+    { el: $("btnPresetLight"), peak: 200, dec: 3 },
+    { el: $("btnPresetLarge"), peak: 2500, dec: 50 },
+    { el: $("btnPresetXLarge"), peak: 5000, dec: 100 }
+  ];
+  presetBtns.forEach(function (pb) {
+    pb.el.addEventListener("click", function () {
+      els.peak.value = pb.peak;
+      els.dec.value = pb.dec;
+      els.min.value = pb.dec;
+      refreshTotal();
+    });
+  });
+
+  function fmt(x, d) { return x.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  // レート帯のランク名（オーバーウォッチ風）：100ごとにディビジョン5→1
+  function rankName(rate) {
+    var r = Math.max(0, Math.floor(rate));
+    var names = ["ブロンズ", "シルバー", "ゴールド", "プラチナ", "エメラルド", "ダイヤモンド", "マスター", "グランドマスター", "チャンピオン"];
+    var idx, div;
+    if (r < 1000) {
+      idx = 0;
+      div = r < 500 ? 5 : Math.max(1, 5 - Math.floor((r - 500) / 100));
+    } else if (r >= 4500) {
+      idx = 8;
+      div = Math.max(1, 5 - Math.floor((r - 4500) / 100));
+    } else {
+      idx = 1 + Math.floor((r - 1000) / 500);
+      var start = 1000 + (idx - 1) * 500;
+      div = 5 - Math.floor((r - start) / 100);
+    }
+    return names[idx] + div;
+  }
+
+  function showResults() {
+    els.resultCard.style.display = "";
+    var roundsAvail = sim.checkpointRounds.filter(function (r) { return sim.snapshots[r]; });
+    els.tabs.innerHTML = "";
+    roundsAvail.forEach(function (r) {
+      var b = document.createElement("button");
+      b.textContent = r + "ラウンド時点";
+      b.addEventListener("click", function () { selectSnap(r); });
+      b.dataset.round = r;
+      els.tabs.appendChild(b);
+    });
+    selectSnap(roundsAvail[roundsAvail.length - 1]);
+  }
+
+  function selectSnap(r) {
+    currentSnap = sim.snapshots[r];
+    Array.prototype.forEach.call(els.tabs.children, function (b) {
+      b.classList.toggle("active", +b.dataset.round === r);
+    });
+    var s = currentSnap.summary;
+    var boxes = [
+      ["一番弱い強さ " + s.weakest.strength + " の平均レート", fmt(s.weakest.avg, 1)],
+      ["一番強い強さ " + s.strongest.strength + " の平均レート", fmt(s.strongest.avg, 1)],
+      ["強さ間の平均レートの差", fmt(s.spread, 1)],
+      ["全体平均", fmt(s.overallAvg, 1)],
+      ["全体の最低〜最高", s.min + " 〜 " + s.max],
+      ["レート0の人数", s.zeroCount.toLocaleString() + " 人"],
+      ["1ラウンドの平均試合数", fmt(s.matchesPerRound, 1) + " 試合"]
+    ];
+    els.summary.innerHTML = boxes.map(function (b) {
+      return '<div class="box"><div class="k">' + b[0] + '</div><div class="v">' + b[1] + '</div></div>';
+    }).join("");
+
+    var h1 = "<tr><th>強さ</th><th>人数</th><th>平均レート</th><th>最低レート</th><th>最高レート</th><th>平均勝率</th><th>平均試合数</th></tr>";
+    currentSnap.table1.forEach(function (row) {
+      h1 += "<tr><td>" + row.strength + "</td><td>" + row.count.toLocaleString() + "</td><td>" +
+        fmt(row.avg, 1) + "</td><td>" + row.min + "</td><td>" + row.max + "</td><td>" +
+        fmt(row.winRate, 1) + "%</td><td>" + fmt(row.played, 1) + "</td></tr>";
+    });
+    els.table1.innerHTML = h1;
+
+    var h2 = "<tr><th>レート</th><th>人数</th><th>強さ最低</th><th>強さ平均</th><th>強さ最高</th></tr>";
+    currentSnap.table2.forEach(function (row) {
+      h2 += "<tr><td>" + row.label + "（" + rankName(row.bucket) + "）</td><td>" + row.count.toLocaleString() + "</td><td>" +
+        row.smin + "</td><td>" + fmt(row.savg, 1) + "</td><td>" + row.smax + "</td></tr>";
+    });
+    els.table2.innerHTML = h2;
+
+    drawChart1(els.chart1, currentSnap);
+    drawChart2a(els.chart2a, currentSnap);
+    drawChart2b(els.chart2b, currentSnap);
+    setupBonus();
+  }
+
+  function setupCanvas(canvas, W, H) {
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = "10px sans-serif";
+    return ctx;
+  }
+
+  // 縦向きラベル：(x,y) から上方向に伸びる文字（バーの上の値用・上から下に読む向き）
+  function vTextUp(ctx, text, x, y) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2);
+    ctx.textAlign = "right"; ctx.fillText(text, 0, 3); ctx.restore();
+  }
+  // 縦向きラベル：(x,y) から下方向に伸びる文字（下部の軸ラベル用・上から下に読む向き）
+  function vTextDown(ctx, text, x, y) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2);
+    ctx.textAlign = "left"; ctx.fillText(text, 0, 3); ctx.restore();
+  }
+
+  // 簡易版用：表示エリアの幅に収まるよう1グループの幅を決める（最小幅未満にはしない）
+  function fitGroupW(canvas, rows, padL, padR, minGW, maxGW) {
+    var avail = (canvas.parentElement && canvas.parentElement.clientWidth) || 920;
+    var gw = Math.floor((avail - padL - padR) / Math.max(1, rows));
+    if (gw < minGW) gw = minGW;
+    if (gw > maxGW) gw = maxGW;
+    return gw;
+  }
+
+  function drawChart1(canvas, snap) {
+    var rows = snap.table1;
+    var simple = chart1Mode === "simple";
+    var padL = simple ? 46 : 58, padR = simple ? 8 : 14, padT = 40, padB = simple ? 40 : 52;
+    var groupW = simple ? fitGroupW(canvas, rows.length, padL, padR, 17, 42) : 58;
+    var W = simple ? (padL + padR + rows.length * groupW) : Math.max(920, padL + padR + rows.length * groupW);
+    var H = 440;
+    var ctx = setupCanvas(canvas, W, H);
+    var yMaxRaw = 0;
+    rows.forEach(function (r) { var v = simple ? r.avg : r.max; if (v > yMaxRaw) yMaxRaw = v; });
+    var yMax = Math.ceil(yMaxRaw * 1.18 / 500) * 500;
+    var plotH = H - padT - padB, plotW = W - padL - padR;
+    var y = function (v) { return padT + plotH - (v / yMax) * plotH; };
+    ctx.strokeStyle = "#e3e3e3"; ctx.fillStyle = "#888"; ctx.textAlign = "right";
+    for (var g = 0; g <= yMax; g += 500) {
+      ctx.beginPath(); ctx.moveTo(padL, y(g)); ctx.lineTo(W - padR, y(g)); ctx.stroke();
+      ctx.fillText(g.toLocaleString(), padL - 6, y(g) + 3);
+    }
+    var colors = ["#4C78A8", "#F58518", "#54A24B"];
+    if (simple) {
+      var bw1 = Math.max(7, Math.floor(groupW * 0.52));
+      ctx.font = "9px sans-serif";
+      rows.forEach(function (r, i) {
+        var cx = padL + i * groupW + groupW / 2;
+        ctx.fillStyle = colors[1];
+        ctx.fillRect(cx - bw1 / 2, y(r.avg), bw1, padT + plotH - y(r.avg));
+        var avgTxt = Math.round(r.avg).toLocaleString();
+        var wAvg = ctx.measureText(avgTxt).width;
+        ctx.fillStyle = "#333";
+        vTextUp(ctx, avgTxt, cx, y(r.avg) - 3);
+        ctx.fillStyle = "#d62728"; ctx.font = "bold 9px sans-serif";
+        vTextUp(ctx, fmt(r.winRate, 1) + "%", cx, y(r.avg) - 6 - wAvg);
+        ctx.font = "9px sans-serif";
+        ctx.fillStyle = "#222";
+        vTextDown(ctx, String(r.strength), cx, H - padB + 3);
+      });
+    } else {
+      var bw = 15;
+      rows.forEach(function (r, i) {
+        var gx = padL + i * groupW + (groupW - bw * 3 - 4) / 2;
+        var vals = [r.min, r.avg, r.max];
+        vals.forEach(function (v, j) {
+          var bx = gx + j * (bw + 2);
+          ctx.fillStyle = colors[j];
+          ctx.fillRect(bx, y(v), bw, padT + plotH - y(v));
+          ctx.fillStyle = "#333"; ctx.textAlign = "center";
+          ctx.fillText(Math.round(v).toLocaleString(), bx + bw / 2, y(v) - 3);
+        });
+        ctx.fillStyle = "#d62728"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(fmt(r.winRate, 1) + "%", gx + (bw * 3 + 4) / 2, y(r.max) - 15);
+        ctx.font = "10px sans-serif";
+        ctx.fillStyle = "#222";
+        ctx.fillText(r.strength, gx + (bw * 3 + 4) / 2, H - padB + 16);
+        ctx.fillStyle = "#888";
+        ctx.fillText("(" + r.count.toLocaleString() + "人)", gx + (bw * 3 + 4) / 2, H - padB + 30);
+      });
+    }
+    ctx.fillStyle = "#222"; ctx.textAlign = "left"; ctx.font = "11px sans-serif";
+    var lx = padL;
+    var legend = simple ? [["平均レート", colors[1]]] : [["最低レート", colors[0]], ["平均レート", colors[1]], ["最高レート", colors[2]]];
+    legend.forEach(function (it) {
+      ctx.fillStyle = it[1]; ctx.fillRect(lx, 10, 12, 12);
+      ctx.fillStyle = "#222"; ctx.fillText(it[0], lx + 16, 20);
+      lx += 76;
+    });
+    ctx.fillStyle = "#d62728"; ctx.fillText("赤字＝平均勝率", lx + 4, 20);
+    ctx.fillStyle = "#888"; ctx.textAlign = "center";
+    ctx.fillText(simple ? "強さ" : "強さ（下段は人数）", padL + plotW / 2, H - 8);
+  }
+
+  function drawChart2a(canvas, snap) {
+    var rows = snap.table2;
+    var padL = 50, padR = 8, padT = 30, padB = 40;
+    var groupW = fitGroupW(canvas, rows.length, padL, padR, 15, 48);
+    var W = padL + padR + rows.length * groupW;
+    var H = 300;
+    var ctx = setupCanvas(canvas, W, H);
+    var cMax = 0;
+    rows.forEach(function (r) { if (r.count > cMax) cMax = r.count; });
+    var yMax = cMax * 1.15;
+    var plotH = H - padT - padB;
+    var y = function (v) { return padT + plotH - (v / yMax) * plotH; };
+    ctx.strokeStyle = "#e3e3e3"; ctx.fillStyle = "#888"; ctx.textAlign = "right";
+    for (var i = 0; i <= 4; i++) {
+      var gv = Math.round(yMax * i / 4);
+      ctx.beginPath(); ctx.moveTo(padL, y(gv)); ctx.lineTo(W - padR, y(gv)); ctx.stroke();
+      ctx.fillText(gv.toLocaleString(), padL - 6, y(gv) + 3);
+    }
+    ctx.font = "9px sans-serif";
+    rows.forEach(function (r, i) {
+      var bx = padL + i * groupW + 3, bw = Math.max(6, groupW - 6);
+      ctx.fillStyle = "#4C78A8";
+      ctx.fillRect(bx, y(r.count), bw, padT + plotH - y(r.count));
+      ctx.fillStyle = "#333";
+      vTextUp(ctx, r.count.toLocaleString(), bx + bw / 2, y(r.count) - 3);
+      ctx.fillStyle = "#222";
+      vTextDown(ctx, String(r.bucket), bx + bw / 2, H - padB + 3);
+    });
+    ctx.font = "10px sans-serif";
+    ctx.fillStyle = "#888"; ctx.textAlign = "center";
+    ctx.fillText("レート（100刻み・数字は区間の下限）", padL + (W - padL - padR) / 2, H - 8);
+  }
+
+  function drawChart2b(canvas, snap) {
+    var rows = snap.table2;
+    var simple = chart2bMode === "simple";
+    var padL = simple ? 40 : 44, padR = simple ? 8 : 14, padT = 30, padB = 40;
+    var groupW = simple ? fitGroupW(canvas, rows.length, padL, padR, 15, 48) : 62;
+    var W = simple ? (padL + padR + rows.length * groupW) : Math.max(920, padL + padR + rows.length * groupW);
+    var H = 300;
+    var ctx = setupCanvas(canvas, W, H);
+    var sMaxAll = 0;
+    rows.forEach(function (r) { var v = simple ? r.savg : r.smax; if (v > sMaxAll) sMaxAll = v; });
+    var yMax = Math.ceil(sMaxAll * 1.2);
+    var plotH = H - padT - padB;
+    var y = function (v) { return padT + plotH - (v / yMax) * plotH; };
+    ctx.strokeStyle = "#e3e3e3"; ctx.fillStyle = "#888"; ctx.textAlign = "right";
+    for (var gv = 0; gv <= yMax; gv += Math.max(5, Math.round(yMax / 5 / 5) * 5)) {
+      ctx.beginPath(); ctx.moveTo(padL, y(gv)); ctx.lineTo(W - padR, y(gv)); ctx.stroke();
+      ctx.fillText(gv, padL - 6, y(gv) + 3);
+      if (gv === 0) continue;
+    }
+    var colors = ["#4C78A8", "#F58518", "#54A24B"];
+    ctx.font = "9px sans-serif";
+    if (simple) {
+      var bw1 = Math.max(6, Math.floor(groupW * 0.55));
+      rows.forEach(function (r, i) {
+        var cx = padL + i * groupW + groupW / 2;
+        ctx.fillStyle = colors[1];
+        ctx.fillRect(cx - bw1 / 2, y(r.savg), bw1, padT + plotH - y(r.savg));
+        ctx.fillStyle = "#333";
+        vTextUp(ctx, fmt(r.savg, 1), cx, y(r.savg) - 3);
+        ctx.fillStyle = "#222";
+        vTextDown(ctx, String(r.bucket), cx, H - padB + 3);
+      });
+    } else {
+      var bw = 14;
+      rows.forEach(function (r, i) {
+        var gx = padL + i * groupW + (groupW - bw * 3 - 4) / 2;
+        var vals = [r.smin, r.savg, r.smax];
+        vals.forEach(function (v, j) {
+          var bx = gx + j * (bw + 2);
+          ctx.fillStyle = colors[j];
+          ctx.fillRect(bx, y(v), bw, padT + plotH - y(v));
+          ctx.fillStyle = "#333"; ctx.textAlign = "center";
+          ctx.fillText(fmt(v, j === 1 ? 1 : 0), bx + bw / 2, y(v) - 3);
+        });
+        ctx.fillStyle = "#222"; ctx.textAlign = "center";
+        ctx.fillText(r.bucket, gx + (bw * 3 + 4) / 2, H - padB + 16);
+      });
+    }
+    ctx.fillStyle = "#222"; ctx.textAlign = "left"; ctx.font = "11px sans-serif";
+    var lx = padL;
+    var legend2 = simple ? [["平均の強さ", colors[1]]] : [["最低の強さ", colors[0]], ["平均の強さ", colors[1]], ["最高の強さ", colors[2]]];
+    legend2.forEach(function (it) {
+      ctx.fillStyle = it[1]; ctx.fillRect(lx, 8, 12, 12);
+      ctx.fillStyle = "#222"; ctx.fillText(it[0], lx + 16, 18);
+      lx += 92;
+    });
+    ctx.fillStyle = "#888"; ctx.textAlign = "center"; ctx.font = "10px sans-serif";
+    ctx.fillText("レート（100刻み・数字は区間の下限）", padL + (W - padL - padR) / 2, H - 8);
+  }
+
+  function downloadCsv(name, text) {
+    var blob = new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  $("btnCsv1").addEventListener("click", function () {
+    if (!currentSnap) return;
+    var lines = ["strength,players,avg_rate,min_rate,max_rate,avg_win_rate_pct,avg_matches_played"];
+    currentSnap.table1.forEach(function (r) {
+      lines.push([r.strength, r.count, fmt(r.avg, 1), r.min, r.max, fmt(r.winRate, 1), fmt(r.played, 1)].join(","));
+    });
+    downloadCsv("table1_by_strength_r" + currentSnap.round + ".csv", lines.join("\n"));
+  });
+  $("btnCsv2").addEventListener("click", function () {
+    if (!currentSnap) return;
+    var lines = ["rate_bucket,count,strength_min,strength_avg,strength_max"];
+    currentSnap.table2.forEach(function (r) {
+      lines.push([r.label, r.count, r.smin, fmt(r.savg, 1), r.smax].join(","));
+    });
+    downloadCsv("table2_by_rate100_r" + currentSnap.round + ".csv", lines.join("\n"));
+  });
+
+  // ===== おまけ：パーティ対戦シミュレーション =====
+  var bonus = null; // {A:[{s,p,prevP,delta,newP}], B:[...], result:{aWin}|null}
+  function setupBonus() {
+    bonus = null;
+    els.bonusArea.innerHTML = "";
+    els.btnBattle.disabled = true;
+    els.btnRematch.disabled = true;
+    els.bonusCard.style.display = "";
+    els.bonusRound.value = currentSnap.round + "ラウンド時点";
+    var opts = "";
+    currentSnap.table2.forEach(function (r) {
+      if (r.count >= 5) opts += '<option value="' + r.bucket + '">' + r.label + " " + rankName(r.bucket) + "（" + r.count.toLocaleString() + "人）</option>";
+    });
+    var optsHtml = opts || '<option value="">（5人以上いるレート帯がありません）</option>';
+    els.bandA.innerHTML = optsHtml;
+    els.bandB.innerHTML = optsHtml;
+    els.btnExtract.disabled = !opts;
+  }
+  function dispPoints(m) { return (m.delta !== null && m.prevP !== null) ? m.prevP : m.p; }
+  function partyTotals(members, forDisplay) {
+    var ps = 0, ss = 0;
+    members.forEach(function (m) { ps += forDisplay ? dispPoints(m) : m.p; ss += m.s; });
+    return { psum: ps, ssum: ss };
+  }
+  function extractParties() {
+    if (!sim || !currentSnap) return;
+    var pts = sim.getPointsAt(currentSnap.round);
+    var strengths = sim.getStrengths();
+    var bandA = parseInt(els.bandA.value, 10);
+    var bandB = parseInt(els.bandB.value, 10);
+    if (!pts || isNaN(bandA) || isNaN(bandB)) return;
+    function poolOf(band) {
+      var arr = [];
+      for (var i = 0; i < pts.length; i++) if (pts[i] >= band && pts[i] < band + 100) arr.push(i);
+      return arr;
+    }
+    function shuffleArr(arr) {
+      for (var j = arr.length - 1; j > 0; j--) {
+        var k = (Math.random() * (j + 1)) | 0;
+        var t = arr[j]; arr[j] = arr[k]; arr[k] = t;
+      }
+      return arr;
+    }
+    var chosenA, chosenB;
+    if (bandA === bandB) {
+      var pool = poolOf(bandA);
+      if (pool.length < 10) {
+        els.bonusArea.innerHTML = '<p class="small">同じレート帯から2パーティ作るには10人以上必要です。この帯は' + pool.length + "人しかいません。</p>";
+        return;
+      }
+      shuffleArr(pool);
+      chosenA = pool.slice(0, 5);
+      chosenB = pool.slice(5, 10);
+    } else {
+      var pA = poolOf(bandA), pB = poolOf(bandB);
+      if (pA.length < 5 || pB.length < 5) {
+        els.bonusArea.innerHTML = '<p class="small">選んだレート帯は5人未満なのでパーティが組めません（Aの帯：' + pA.length + "人／Bの帯：" + pB.length + "人）。</p>";
+        return;
+      }
+      chosenA = shuffleArr(pA).slice(0, 5);
+      chosenB = shuffleArr(pB).slice(0, 5);
+    }
+    function mk(idx) { return { s: strengths[idx], p: pts[idx], prevP: null, delta: null, newP: null }; }
+    bonus = { A: chosenA.map(mk), B: chosenB.map(mk), result: null };
+    els.btnBattle.disabled = false;
+    els.btnRematch.disabled = true;
+    renderBonus();
+  }
+  function renderBonus() {
+    if (!bonus) return;
+    var tA = partyTotals(bonus.A, true), tB = partyTotals(bonus.B, true);
+    var dA = deltaWinLose(tB.psum - tA.psum), dB = deltaWinLose(tA.psum - tB.psum);
+    var prob = winProb(tA.ssum - tB.ssum);
+    var kk = Math.floor(Math.abs(tA.psum - tB.psum) / 50);
+    function panel(name, cls, members, t, d, probPct) {
+      var rows = members.map(function (m) {
+        var change = "";
+        if (m.delta !== null) {
+          var clsD = m.delta >= 0 ? "dpos" : "dneg";
+          change = ' → <b>' + m.newP.toLocaleString() + '</b> <span class="' + clsD + '">（' + (m.delta >= 0 ? "+" : "") + m.delta + "）</span>";
+        }
+        return "<tr><td>強さ " + m.s + "</td><td>" + dispPoints(m).toLocaleString() + change + "</td></tr>";
+      }).join("");
+      return '<div class="party ' + cls + '"><h4>' + name + '</h4>' +
+        '<div class="tot">合計強さ ' + t.ssum + " ／ 合計レート " + t.psum.toLocaleString() + "<br>" +
+        "勝率 " + fmt(probPct, 1) + "% ／ 勝てば " + (d[0] >= 0 ? "+" : "") + d[0] + " ・負ければ " + d[1] + "（乖離調整は一人ずつ別計算）</div>" +
+        "<table>" + rows + "</table></div>";
+    }
+    var html = '<div class="partygrid">' +
+      panel("パーティA", "pa", bonus.A, tA, dA, prob * 100) +
+      '<div class="vs">VS</div>' +
+      panel("パーティB", "pb", bonus.B, tB, dB, (1 - prob) * 100) +
+      "</div>";
+    html += '<div class="probbar"><div class="pa" style="width:' + (prob * 100) + '%">Aの勝率 ' + fmt(prob * 100, 1) + '%</div><div class="pb">Bの勝率 ' + fmt((1 - prob) * 100, 1) + "%</div></div>";
+    html += '<p class="small" style="margin-top:8px">合計レート差 ' + Math.abs(tA.psum - tB.psum).toLocaleString() + " → 段階調整 k＝" + kk + "</p>";
+    if (bonus.result) {
+      html += '<div class="resultbanner">' + (bonus.result.aWin ? "🏆 パーティA の勝ち！" : "🏆 パーティB の勝ち！") + "</div>";
+    }
+    els.bonusArea.innerHTML = html;
+  }
+  function runBattle() {
+    if (!bonus) return;
+    els.btnBattle.disabled = true;
+    els.btnRematch.disabled = true;
+    els.btnExtract.disabled = true;
+    var thinking = document.createElement("div");
+    thinking.className = "resultbanner";
+    thinking.textContent = "⚔️ 対戦中…";
+    els.bonusArea.appendChild(thinking);
+    setTimeout(function () {
+      var tA = partyTotals(bonus.A, false), tB = partyTotals(bonus.B, false);
+      var dA = deltaWinLose(tB.psum - tA.psum), dB = deltaWinLose(tA.psum - tB.psum);
+      var prob = winProb(tA.ssum - tB.ssum);
+      var aWin = Math.random() < prob;
+      var startPts = sim.getStartPoints();
+      function apply(members, isWinner, w, l) {
+        members.forEach(function (m) {
+          var rm = (Math.abs(m.p - startPts) / 150) | 0;
+          m.prevP = m.p;
+          m.delta = isWinner ? Math.max(0, w - rm) : Math.min(0, l + rm);
+          if (isWinner && m.delta < 10) m.delta = 10;
+          if (!isWinner && m.delta > -10) m.delta = -10;
+          m.newP = Math.max(0, m.p + m.delta);
+        });
+      }
+      if (aWin) { apply(bonus.A, true, dA[0], 0); apply(bonus.B, false, 0, dB[1]); }
+      else { apply(bonus.B, true, dB[0], 0); apply(bonus.A, false, 0, dA[1]); }
+      bonus.result = { aWin: aWin };
+      bonus.A.forEach(function (m) { m.p = m.newP; });
+      bonus.B.forEach(function (m) { m.p = m.newP; });
+      renderBonus();
+      els.btnRematch.disabled = false;
+      els.btnExtract.disabled = false;
+    }, 700);
+  }
+  els.btnExtract.addEventListener("click", extractParties);
+  els.btnBattle.addEventListener("click", runBattle);
+  els.btnRematch.addEventListener("click", runBattle);
+
+  var joinChartData = null;
+  var joinExtremes = { maxRound: null, minRound: null };
+
+  // ===== 参加モード =====
+  var joinSim = null, joinRunning = false, joinStopFlag = false, joinStartTime = 0;
+  els.btnJoinRun.addEventListener("click", function () {
+    var r = refreshTotal();
+    if (!r.ok) { els.joinStatus.textContent = "⚠️ 設定に問題があります：" + els.warn.textContent; return; }
+    var sVal = parseInt(els.joinStrength.value, 10);
+    if (isNaN(sVal) || sVal < 0) { els.joinStatus.textContent = "⚠️ プレイヤー（あなた）の強さは0以上の整数で入力してください。"; return; }
+    var cfg = {};
+    Object.keys(r.cfg).forEach(function (k2) { cfg[k2] = r.cfg[k2]; });
+    cfg.trackStrength = sVal;
+    cfg.streakMode = els.streakMode.checked;
+    joinSim = createSim(cfg);
+    joinStopFlag = false; joinRunning = true;
+    joinStartTime = performance.now();
+    els.joinProg.max = cfg.rounds; els.joinProg.value = 0;
+    els.btnJoinRun.disabled = true; els.btnJoinStop.disabled = false;
+    els.joinResultCard.style.display = "none";
+    els.detailBtnCard.style.display = "none";
+    els.detailWrap.style.display = "none";
+    els.btnDetail.textContent = "📊 データの詳細を表示";
+    els.joinStatus.textContent = "参加中… 0 / " + cfg.rounds + " ラウンド";
+    setTimeout(runJoinChunk, 10);
+  });
+  els.btnJoinStop.addEventListener("click", function () { joinStopFlag = true; });
+
+  function runJoinChunk() {
+    if (!joinSim) return;
+    if (joinStopFlag) {
+      joinRunning = false;
+      els.btnJoinStop.disabled = true; els.btnJoinRun.disabled = false;
+      els.joinStatus.textContent = "停止しました（" + joinSim.getRound() + "ラウンドまで）。";
+      if (joinSim.getTrajectory() && joinSim.getTrajectory().length) renderJoinResults();
+      return;
+    }
+    var t0 = performance.now();
+    while (performance.now() - t0 < 40 && !joinSim.isDone()) joinSim.stepRound();
+    var done = joinSim.getRound(), total = joinSim.getRounds();
+    els.joinProg.value = done;
+    var el = (performance.now() - joinStartTime) / 1000;
+    var speed = done > 0 ? done / el : 0;
+    var eta = speed > 0 ? Math.round((total - done) / speed) : 0;
+    els.joinStatus.textContent = "参加中… " + done.toLocaleString() + " / " + total.toLocaleString() + " ラウンド（残り約 " + eta.toLocaleString() + " 秒）";
+    if (joinSim.isDone()) {
+      joinRunning = false;
+      els.btnJoinStop.disabled = true; els.btnJoinRun.disabled = false;
+      els.joinStatus.textContent = "✅ 完了！ " + total.toLocaleString() + " ラウンドを " + el.toFixed(1) + " 秒で計算しました。";
+      renderJoinResults();
+    } else setTimeout(runJoinChunk, 0);
+  }
+
+  function renderJoinResults() {
+    var traj = joinSim.getTrajectory();
+    if (!traj || !traj.length) return;
+    var startPts = joinSim.getStartPoints();
+    var strength = joinSim.getTrackStrength();
+    joinChartData = { traj: traj, startPts: startPts, strength: strength };
+    els.joinResultCard.style.display = "";
+    els.joinStartInfo.textContent = "スタート時のレート：" + startPts.toLocaleString() + "（" + rankName(startPts) + "）";
+    var last = traj[traj.length - 1];
+    var maxP = -Infinity, minP = Infinity, maxR = 0, minR = 0;
+    traj.forEach(function (e) {
+      if (e.points > maxP) { maxP = e.points; maxR = e.round; }
+      if (e.points < minP) { minP = e.points; minR = e.round; }
+    });
+    var matches0 = joinSim.getTrackMatches();
+    function extremumRound(val) {
+      var first = null;
+      for (var i2 = 0; i2 < traj.length; i2++) {
+        if (traj[i2].points === val) {
+          if (first === null) first = traj[i2].round;
+          if (matches0 && matches0[traj[i2].round]) return traj[i2].round;
+        }
+      }
+      return first;
+    }
+    maxR = extremumRound(maxP);
+    minR = extremumRound(minP);
+    joinExtremes = { maxRound: maxR, minRound: minR };
+    var maxWinStreak = 0, maxLoseStreak = 0, curW = 0, curL = 0;
+    if (matches0) Object.keys(matches0).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r) {
+      if (matches0[r].win) { curW++; curL = 0; if (curW > maxWinStreak) maxWinStreak = curW; }
+      else { curL++; curW = 0; if (curL > maxLoseStreak) maxLoseStreak = curL; }
+    });
+    var winRate = last.played ? (last.wins / last.played * 100) : 0;
+    var boxes = [
+      ["強さ " + strength + " のあなたの最終レート", last.points.toLocaleString()],
+      ["最高レート", maxP.toLocaleString() + "(" + maxR + "ラウンド目)"],
+      ["最低レート", minP.toLocaleString() + "(" + minR + "ラウンド目)"],
+      ["勝率", fmt(winRate, 1) + "%"],
+      ["試合数", last.played.toLocaleString() + " 試合"]
+    ];
+    boxes.push(["最大連勝・最大連敗", maxWinStreak + "連勝 ／ " + maxLoseStreak + "連敗"]);
+    if (last.cohortAvg !== null) boxes.push(["同じ強さのプレイヤーの平均レート（最終）", fmt(last.cohortAvg, 1)]);
+    var cmpHtml = "";
+    if (last.cohortAvg !== null) {
+      var diff = last.points - last.cohortAvg;
+      if (diff > 0) cmpHtml = "同じ強さの平均より +" + fmt(diff, 1);
+      else if (diff < 0) cmpHtml = "同じ強さの平均より −" + fmt(-diff, 1);
+      else cmpHtml = "同じ強さの平均と同じ";
+    }
+    els.joinSummary.innerHTML = boxes.map(function (b, bi) {
+      var extra = '';
+      if (bi === 0) extra = '<div style="font-size:12px;color:#e75480;font-weight:bold">' + rankName(last.points) + '</div>' + (cmpHtml ? '<div style="font-size:11px;color:#666">' + cmpHtml + '</div>' : '');
+      else if (bi === 1) extra = '<div style="font-size:12px;color:#e67e22;font-weight:bold">' + rankName(maxP) + '</div>';
+      else if (bi === 2) extra = '<div style="font-size:12px;color:#2980b9;font-weight:bold">' + rankName(minP) + '</div>';
+      else if (b[0].indexOf("同じ強さのプレイヤーの平均レート") === 0 && last.cohortAvg !== null) extra = '<div style="font-size:12px;color:#888;font-weight:bold">' + rankName(last.cohortAvg) + '</div>';
+      return '<div class="box"><div class="k">' + b[0] + '</div><div class="v">' + b[1] + '</div>' + extra + '</div>';
+    }).join("");
+    els.roundMatchDetail.innerHTML = "";
+    els.inMatchRound.value = "";
+    els.inMatchRound.max = traj.length;
+    var h = "<tr><th>ラウンド</th><th>あなたのレート</th><th>勝ち数（累計）</th><th>試合数（累計）</th><th>同じ強さの平均</th></tr>";
+    traj.forEach(function (e) {
+      h += "<tr><td>" + e.round + "</td><td>" + e.points.toLocaleString() + "</td><td>" + e.wins + "</td><td>" + e.played + "</td><td>" + (e.cohortAvg === null ? "―" : fmt(e.cohortAvg, 1)) + "</td></tr>";
+    });
+    els.joinTable.innerHTML = h;
+    drawJoinChart();
+    sim = joinSim;
+    if (Object.keys(sim.snapshots).length) showResults();
+    els.detailBtnCard.style.display = "";
+  }
+
+  els.btnRankTable.addEventListener("click", function () {
+    var c = els.rankTableCard;
+    c.style.display = c.style.display === "none" ? "" : "none";
+  });
+  els.btnRules.addEventListener("click", function () {
+    var c = els.rulesCard;
+    c.style.display = c.style.display === "none" ? "" : "none";
+  });
+  els.btnDetail.addEventListener("click", function () {
+    var open = els.detailWrap.style.display === "none";
+    els.detailWrap.style.display = open ? "" : "none";
+    els.btnDetail.textContent = open ? "📊 データの詳細を閉じる" : "📊 データの詳細を表示";
+    if (open && currentSnap) {
+      drawChart1(els.chart1, currentSnap);
+      drawChart2a(els.chart2a, currentSnap);
+      drawChart2b(els.chart2b, currentSnap);
+    }
+  });
+
+  function renderRoundMatch(round) {
+    var matches = joinSim.getTrackMatches();
+    var traj = joinChartData.traj;
+    var e = traj[round - 1];
+    var tag = "";
+    if (joinExtremes.maxRound === round) tag = ' <span style="color:#e67e22">▲ 最高レート到達ラウンド</span>';
+    else if (joinExtremes.minRound === round) tag = ' <span style="color:#2980b9">▼ 最低レート到達ラウンド</span>';
+    var head = round + 'ラウンド目の対戦' + tag;
+    if (!matches || !matches[round]) {
+      els.roundMatchDetail.innerHTML = '<h3 style="margin:0 0 8px">' + head + '</h3><p class="small">このラウンドは試合をしていませんでした（ラウンド終了時のレート：' + (e ? e.points.toLocaleString() : "?") + '）。</p>';
+      return;
+    }
+    var m = matches[round];
+    function panel(title, members, ssum, psum) {
+      var rows = members.map(function (mm) {
+        var you = mm.you ? ' <b style="color:#e75480">（あなた）</b>' : '';
+        var corr = mm.c ? '（' + (mm.c > 0 ? '+' + mm.c : '−' + (-mm.c)) + '）' : '';
+        return '<tr><td>強さ ' + mm.s + corr + you + '</td><td>' + mm.p.toLocaleString() + '</td></tr>';
+      }).join("");
+      return '<div class="party"><h3>' + title + '</h3><table>' + rows + '</table>' +
+        '<div class="tot">合計強さ ' + ssum + ' ／ 合計レート ' + psum.toLocaleString() + '</div></div>';
+    }
+    var delta = m.rateAfter - m.rateBefore;
+    var deltaTxt = delta > 0 ? "+" + delta : (delta < 0 ? "−" + (-delta) : "±0");
+    var html = '<h3 style="margin:0 0 8px">' + head + '</h3>';
+    html += '<div class="partygrid">' +
+      panel("あなたのパーティ", m.myParty, m.mySsum, m.myPsum) +
+      panel("相手パーティ", m.oppParty, m.oppSsum, m.oppPsum) +
+      '</div>';
+    html += '<div class="probbar"><div class="pa" style="width:' + m.prob + '%">あなたの勝率 ' + fmt(m.prob, 1) + '%</div><div class="pb">相手の勝率 ' + fmt(100 - m.prob, 1) + '%</div></div>';
+    html += m.win
+      ? '<p style="font-weight:bold;color:#1a7f37;margin:10px 0 0">結果：あなたのパーティの勝ち！</p>'
+      : '<p style="font-weight:bold;color:#c0392b;margin:10px 0 0">結果：あなたのパーティの負け</p>';
+    html += '<p class="small">あなたのレート： ' + m.rateBefore.toLocaleString() + '（' + rankName(m.rateBefore) + '） → ' + m.rateAfter.toLocaleString() + '（' + rankName(m.rateAfter) + '）（' + deltaTxt + '） ※ メンバーのレートは対戦時点のものです</p>';
+    els.roundMatchDetail.innerHTML = html;
+  }
+
+  els.btnShowMatch.addEventListener("click", function () {
+    if (!joinChartData) return;
+    var maxRound = joinChartData.traj.length;
+    var r = parseInt(els.inMatchRound.value, 10);
+    if (isNaN(r) || r < 1 || r > maxRound) {
+      els.roundMatchDetail.innerHTML = '<p class="small">1〜' + maxRound.toLocaleString() + ' のラウンドを入力してください。</p>';
+      return;
+    }
+    renderRoundMatch(r);
+  });
+  els.btnShowMaxMatch.addEventListener("click", function () {
+    if (!joinChartData || joinExtremes.maxRound == null) return;
+    els.inMatchRound.value = joinExtremes.maxRound;
+    renderRoundMatch(joinExtremes.maxRound);
+  });
+  els.btnShowMinMatch.addEventListener("click", function () {
+    if (!joinChartData || joinExtremes.minRound == null) return;
+    els.inMatchRound.value = joinExtremes.minRound;
+    renderRoundMatch(joinExtremes.minRound);
+  });
+
+  function drawJoinChart() {
+    if (!joinChartData) return;
+    var traj = joinChartData.traj, startPts = joinChartData.startPts;
+    // 10ラウンドごとに間引いて描く（最終ラウンドは必ず含める）
+    var drawPts = traj.filter(function (e) { return e.round % 10 === 0; });
+    if (!drawPts.length || drawPts[drawPts.length - 1].round !== traj[traj.length - 1].round) drawPts.push(traj[traj.length - 1]);
+    var canvas = els.joinChart;
+    var avail = (canvas.parentElement && canvas.parentElement.clientWidth) || 920;
+    var W = Math.max(340, avail), H = 420;
+    var ctx = setupCanvas(canvas, W, H);
+    var padL = 56, padR = 64, padT = 30, padB = 36;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var maxRound = traj[traj.length - 1].round;
+    var minV = startPts, maxV = startPts;
+    traj.forEach(function (e) {
+      if (e.points < minV) minV = e.points;
+      if (e.points > maxV) maxV = e.points;
+      if (e.cohortAvg !== null) { if (e.cohortAvg < minV) minV = e.cohortAvg; if (e.cohortAvg > maxV) maxV = e.cohortAvg; }
+    });
+    var pad = Math.max(100, (maxV - minV) * 0.25);
+    minV = Math.floor((minV - pad) / 100) * 100; if (minV < 0) minV = 0;
+    maxV = Math.ceil((maxV + pad) / 100) * 100;
+    if (maxV - minV < 200) maxV = minV + 200;
+    var xPadR = Math.max(1, maxRound * 0.05);
+    var x = function (r) { return padL + (maxRound ? (r + xPadR) / (maxRound + 2 * xPadR) : 0.5) * plotW; };
+    var y = function (v) { return padT + plotH - (v - minV) / (maxV - minV) * plotH; };
+    ctx.strokeStyle = "#e3e3e3"; ctx.fillStyle = "#888"; ctx.font = "10px sans-serif"; ctx.textAlign = "right";
+    var step = Math.max(100, Math.round((maxV - minV) / 5 / 100) * 100);
+    for (var gv = minV; gv <= maxV; gv += step) {
+      ctx.beginPath(); ctx.moveTo(padL, y(gv)); ctx.lineTo(W - padR, y(gv)); ctx.stroke();
+      ctx.fillText(gv.toLocaleString(), padL - 6, y(gv) + 3);
+    }
+    ctx.textAlign = "center";
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (f) {
+      var r = Math.round(maxRound * f);
+      ctx.fillText(r.toLocaleString(), x(r), H - padB + 16);
+    });
+    ctx.fillText("ラウンド", padL + plotW / 2, H - 6);
+    ctx.strokeStyle = "#bbb"; ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, y(startPts)); ctx.lineTo(W - padR, y(startPts)); ctx.stroke();
+    ctx.setLineDash([]);
+    var hasCohort = drawPts.some(function (e) { return e.cohortAvg !== null; });
+    if (hasCohort) {
+      ctx.strokeStyle = "#888"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x(0), y(startPts));
+      drawPts.forEach(function (e) { if (e.cohortAvg !== null) ctx.lineTo(x(e.round), y(e.cohortAvg)); });
+      ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+    }
+    ctx.strokeStyle = "#e75480"; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(startPts));
+    drawPts.forEach(function (e) { ctx.lineTo(x(e.round), y(e.points)); });
+    ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "#e75480";
+    drawPts.forEach(function (e) {
+      ctx.beginPath(); ctx.arc(x(e.round), y(e.points), 2, 0, Math.PI * 2); ctx.fill();
+    });
+    var last = traj[traj.length - 1];
+    ctx.fillStyle = "#e75480";
+    ctx.beginPath(); ctx.arc(x(last.round), y(last.points), 4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = "bold 12px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(last.points.toLocaleString(), x(last.round) + 8, y(last.points) + 4);
+    // 最高・最低レートの到達点をマーク（全ラウンドから探す）
+    var maxE = traj[0], minE = traj[0];
+    traj.forEach(function (e) { if (e.points > maxE.points) maxE = e; if (e.points < minE.points) minE = e; });
+    function markExtreme(e, isMax) {
+      var mx = x(e.round), my = y(e.points), s = 7;
+      ctx.beginPath();
+      if (isMax) { ctx.moveTo(mx, my - s - 2); ctx.lineTo(mx - s, my + s - 2); ctx.lineTo(mx + s, my + s - 2); }
+      else { ctx.moveTo(mx, my + s + 2); ctx.lineTo(mx - s, my - s + 2); ctx.lineTo(mx + s, my - s + 2); }
+      ctx.closePath();
+      ctx.fillStyle = isMax ? "#e67e22" : "#2980b9";
+      ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1;
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillStyle = isMax ? "#e67e22" : "#2980b9";
+      ctx.textAlign = mx < padL + 70 ? "left" : (mx > W - padR - 70 ? "right" : "center");
+      var tx = ctx.textAlign === "left" ? mx + 10 : (ctx.textAlign === "right" ? mx - 10 : mx);
+      ctx.fillText((isMax ? "最高 " : "最低 ") + e.points.toLocaleString() + "(" + e.round + "ラウンド目)", tx, isMax ? my - s - 6 : my + s + 14);
+    }
+    markExtreme(maxE, true);
+    if (minE.points !== maxE.points) markExtreme(minE, false);
+    ctx.font = "11px sans-serif"; ctx.textAlign = "left";
+    ctx.strokeStyle = "#e75480"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(padL, 14); ctx.lineTo(padL + 22, 14); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "#222"; ctx.fillText("あなた（強さ" + joinChartData.strength + "）", padL + 28, 18);
+    if (hasCohort) {
+      ctx.strokeStyle = "#888"; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(padL + 180, 14); ctx.lineTo(padL + 202, 14); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#222"; ctx.fillText("同じ強さの平均", padL + 208, 18);
+    }
+  }
+
+  els.btnJoinCsv.addEventListener("click", function () {
+    if (!joinChartData) return;
+    var lines = ["round,rate,wins_total,matches_total,same_strength_avg"];
+    joinChartData.traj.forEach(function (e) {
+      lines.push([e.round, e.points, e.wins, e.played, e.cohortAvg === null ? "" : fmt(e.cohortAvg, 1)].join(","));
+    });
+    downloadCsv("join_trajectory_strength" + joinChartData.strength + ".csv", lines.join("\n"));
+  });
+
+  refreshTotal();
+})();
+</script>
+</body>
+</html>
