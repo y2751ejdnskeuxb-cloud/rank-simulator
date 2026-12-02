@@ -1431,7 +1431,7 @@ function createSim(cfg) {
     if (!drawPts.length || drawPts[drawPts.length - 1].round !== traj[traj.length - 1].round) drawPts.push(traj[traj.length - 1]);
     var canvas = els.joinChart;
     var avail = (canvas.parentElement && canvas.parentElement.clientWidth) || 920;
-    var W = Math.max(340, avail), H = 420;
+    var W = Math.max(920, avail), H = 420;
     var ctx = setupCanvas(canvas, W, H);
     var padL = 56, padR = 64, padT = 30, padB = 36;
     var plotW = W - padL - padR, plotH = H - padT - padB;
