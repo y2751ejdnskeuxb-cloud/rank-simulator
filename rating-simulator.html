@@ -39,6 +39,10 @@
   .summary .box{background:#fff7fa;border:1px solid #f3cdd9;border-radius:10px;padding:10px}
   .summary .box .k{font-size:12px;color:var(--muted)}
   .summary .box .v{font-size:19px;font-weight:bold}
+  @media (max-width:920px){
+    .summary{grid-template-columns:repeat(2,1fr)}
+    .summary .box{min-width:0}
+  }
   .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
   table{border-collapse:collapse;width:100%;font-size:13.5px}
   th,td{border-bottom:1px solid #eee;padding:5px 8px;text-align:right;white-space:nowrap}
@@ -867,6 +871,10 @@ function createSim(cfg) {
     var dpr = window.devicePixelRatio || 1;
     canvas.width = W * dpr; canvas.height = H * dpr;
     canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    // スマホ（画面幅920未満）では、描画はPCサイズのまま表示だけ70%に縮小する
+    if (window.innerWidth && window.innerWidth < 920) {
+      canvas.style.width = (W * 0.7) + "px"; canvas.style.height = (H * 0.7) + "px";
+    }
     var ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -1310,9 +1318,9 @@ function createSim(cfg) {
     var winRate = last.played ? (last.wins / last.played * 100) : 0;
     var boxes = [
       ["強さ " + strength + " のあなたの最終レート", last.points.toLocaleString()],
-      ["最高レート", maxP.toLocaleString() + "(" + maxR + "ラウンド目)"],
-      ["最低レート", minP.toLocaleString() + "(" + minR + "ラウンド目)"],
       ["勝率", fmt(winRate, 1) + "%"],
+      ["最低レート", minP.toLocaleString() + '<br><span style="font-size:12px;font-weight:normal;color:#666">(' + minR + 'ラウンド目)</span>'],
+      ["最高レート", maxP.toLocaleString() + '<br><span style="font-size:12px;font-weight:normal;color:#666">(' + maxR + 'ラウンド目)</span>'],
       ["試合数", last.played.toLocaleString() + " 試合"]
     ];
     boxes.push(["最大連勝・最大連敗", maxWinStreak + "連勝 ／ " + maxLoseStreak + "連敗"]);
@@ -1327,8 +1335,8 @@ function createSim(cfg) {
     els.joinSummary.innerHTML = boxes.map(function (b, bi) {
       var extra = '';
       if (bi === 0) extra = '<div style="font-size:12px;color:#e75480;font-weight:bold">' + rankName(last.points) + '</div>' + (cmpHtml ? '<div style="font-size:11px;color:#666">' + cmpHtml + '</div>' : '');
-      else if (bi === 1) extra = '<div style="font-size:12px;color:#e67e22;font-weight:bold">' + rankName(maxP) + '</div>';
-      else if (bi === 2) extra = '<div style="font-size:12px;color:#2980b9;font-weight:bold">' + rankName(minP) + '</div>';
+      else if (b[0] === "最高レート") extra = '<div style="font-size:12px;color:#e67e22;font-weight:bold">' + rankName(maxP) + '</div>';
+      else if (b[0] === "最低レート") extra = '<div style="font-size:12px;color:#2980b9;font-weight:bold">' + rankName(minP) + '</div>';
       else if (b[0].indexOf("同じ強さのプレイヤーの平均レート") === 0 && last.cohortAvg !== null) extra = '<div style="font-size:12px;color:#888;font-weight:bold">' + rankName(last.cohortAvg) + '</div>';
       return '<div class="box"><div class="k">' + b[0] + '</div><div class="v">' + b[1] + '</div>' + extra + '</div>';
     }).join("");
